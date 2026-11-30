@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getAccounts, getAccount, daysLeft } from "@/lib/sp";
+import { getAccounts, getAccount, daysLeft, monthYear } from "@/lib/sp";
 import BankLogo from "../../bank-logo";
 
 export const revalidate = 3600;
@@ -15,9 +15,10 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const a = await getAccount((await params).slug);
   if (!a) return {};
+  const m = monthYear();
   const title = a.bonusAmount
-    ? `${a.name} - premia do ${a.bonusLabel} za założenie konta`
-    : `${a.name} (${a.bank}) - opłaty i warunki`;
+    ? `${a.bank} promocja: ${a.name} - premia do ${a.bonusLabel} (${m})`
+    : `${a.name} ${a.bank} - opłaty i warunki (${m})`;
   return {
     title,
     description: `${a.bank}: ${a.name}. ${a.bonusAmount ? `Premia do ${a.bonusLabel}. ` : ""}Sprawdź warunki promocji krok po kroku, opłaty i karty.`,
@@ -47,7 +48,7 @@ export default async function PromoPage({ params }: Props) {
       <section className="phero">
         <div className="wrap">
           <div className="crumbs">
-            <Link href="/">Premie bankowe</Link> / {a.bank}
+            <Link href="/">Premie bankowe</Link> / <Link href={`/bank/${a.bankSlug}`}>{a.bank}</Link> / {a.name}
           </div>
           <div className="phero-grid">
             <div>
@@ -210,13 +211,21 @@ export default async function PromoPage({ params }: Props) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
+          __html: JSON.stringify([{
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Premie bankowe", item: `${process.env.NEXT_PUBLIC_SITE_URL || "https://premki.pl"}/` },
+              { "@type": "ListItem", position: 2, name: a.bank, item: `${process.env.NEXT_PUBLIC_SITE_URL || "https://premki.pl"}/bank/${a.bankSlug}` },
+              { "@type": "ListItem", position: 3, name: a.name },
+            ],
+          }, {
             "@context": "https://schema.org",
             "@type": "BankAccount",
             name: a.name,
             provider: { "@type": "BankOrCreditUnion", name: a.bank },
             feesAndCommissionsSpecification: `Prowadzenie konta: ${a.fee}`,
-          }),
+          }]),
         }}
       />
     </main>

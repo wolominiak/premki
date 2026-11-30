@@ -244,3 +244,33 @@ export function daysLabel(d: number): string {
   if (d === 1) return "kończy się jutro";
   return `jeszcze ${d} dni`;
 }
+
+const MONTHS_NOM = [
+  "styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec",
+  "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień",
+];
+
+// np. "grudzień 2026" - do tytułów SEO (ludzie szukają "promocje bankowe grudzień")
+export function monthYear(): string {
+  const [y, m] = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit" })
+    .format(new Date())
+    .split("-");
+  return `${MONTHS_NOM[parseInt(m, 10) - 1]} ${y}`;
+}
+
+export type BankGroup = { slug: string; name: string; logo: string; best: number; accounts: Account[] };
+
+export async function getBanks(): Promise<BankGroup[]> {
+  const map = new Map<string, BankGroup>();
+  for (const a of await getAccounts()) {
+    const g = map.get(a.bankSlug) ?? { slug: a.bankSlug, name: a.bank, logo: a.logo, best: 0, accounts: [] };
+    g.accounts.push(a);
+    g.best = Math.max(g.best, a.bonusAmount);
+    map.set(a.bankSlug, g);
+  }
+  return [...map.values()].sort((x, y) => y.best - x.best);
+}
+
+export async function getBank(slug: string): Promise<BankGroup | undefined> {
+  return (await getBanks()).find((b) => b.slug === slug);
+}

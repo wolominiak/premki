@@ -1,8 +1,20 @@
 import Link from "next/link";
-import { getAccounts, totalBonus, daysLeft, daysLabel } from "@/lib/sp";
+import type { Metadata } from "next";
+import { getAccounts, getBanks, totalBonus, daysLeft, daysLabel, monthYear } from "@/lib/sp";
 import BankLogo from "./bank-logo";
 
 export const revalidate = 3600;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const list = await getAccounts();
+  const top = list[0];
+  const m = monthYear();
+  return {
+    title: { absolute: `Premie za założenie konta ${m} - ranking kont z premią | Premki.pl` },
+    description: `Aktualne promocje bankowe na ${m}: premie za założenie konta${top ? ` nawet do ${top.bonusLabel} (${top.bank})` : ""}. Porównaj ${list.filter((a) => a.bonusAmount).length} kont z premią, warunki krok po kroku i opłaty.`,
+    alternates: { canonical: "/" },
+  };
+}
 
 const FAQ = [
   {
@@ -29,6 +41,8 @@ const FAQ = [
 
 export default async function Home() {
   const all = await getAccounts();
+  const bankList = await getBanks();
+  const month = monthYear();
   const withBonus = all.filter((a) => a.bonusAmount > 0);
   const main = withBonus.filter((a) => !a.isYouth);
   const youth = withBonus.filter((a) => a.isYouth);
@@ -42,9 +56,10 @@ export default async function Home() {
       <section className="hero">
         <div className="wrap hero-row">
           <div>
-            <h1>Banki płacą Ci za założenie konta</h1>
+            <h1>Premie za założenie konta</h1>
             <p className="lead">
-              Porównaj aktualne premie, sprawdź warunki krok po kroku i wybierz bank, który płaci najwięcej.
+              Banki płacą Ci za nowe konto. Oto aktualny ranking promocji na {month} - porównaj premie, sprawdź
+              warunki krok po kroku i wybierz bank, który płaci najwięcej.
             </p>
           </div>
           <div>
@@ -60,6 +75,7 @@ export default async function Home() {
       </section>
 
       <div className="wrap board" id="ranking">
+        <h2 className="sr-only">Ranking kont z premią - {month}</h2>
         <div className="board-inner">
           {main.length === 0 && <p style={{ padding: 24 }}>Ładujemy promocje. Zajrzyj za chwilę.</p>}
           {main.map((a, i) => {
@@ -140,6 +156,40 @@ export default async function Home() {
           </div>
         </section>
       )}
+
+      <section className="block">
+        <div className="wrap prose">
+          <h2>Konto z premią - jak wybrać najlepszą promocję</h2>
+          <p>
+            Premia za założenie konta to nagroda, którą bank wypłaca nowemu klientowi za otwarcie rachunku i
+            korzystanie z niego przez kilka pierwszych miesięcy. Obecnie najwyższą premię oferuje{" "}
+            {main[0] ? (
+              <>
+                <Link href={`/premia/${main[0].slug}`}>{main[0].bank}</Link> - do {main[0].bonusLabel}
+              </>
+            ) : (
+              "kilka banków"
+            )}
+            , a łącznie, zakładając konta w kilku bankach, możesz zgarnąć nawet {total.toLocaleString("pl-PL")} zł.
+          </p>
+          <p>
+            Przy wyborze promocji nie patrz tylko na kwotę. Sprawdź, jaki wpływ musisz zapewnić co miesiąc, ile płatności
+            kartą lub BLIKIEM trzeba wykonać i czy konto pozostanie darmowe po zakończeniu promocji. Najłatwiejsze
+            premie to te, w których wystarczy wpływ wynagrodzenia i kilka płatności. Pamiętaj też, że promocje są
+            zwykle tylko dla nowych klientów - jeśli niedawno miałeś konto w danym banku, premia może Ci nie przysługiwać.
+          </p>
+          <h3>Promocje bankowe według banku</h3>
+          <ul className="bank-links">
+            {bankList
+              .filter((b) => b.best > 0)
+              .map((b) => (
+                <li key={b.slug}>
+                  <Link href={`/bank/${b.slug}`}>Promocja {b.name}</Link> <span className="num">do {b.best.toLocaleString("pl-PL")} zł</span>
+                </li>
+              ))}
+          </ul>
+        </div>
+      </section>
 
       <section className="block faq" id="pytania">
         <div className="wrap">
