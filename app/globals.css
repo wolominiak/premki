@@ -80,6 +80,15 @@ img { max-width: 100%; display: block; }
   border-radius: var(--r-md);
 }
 .row + .row { border-top: 1px solid var(--line); }
+/* cały wiersz klikalny - link na nazwie rozciągnięty na cały kafelek */
+.row { position: relative; cursor: pointer; }
+.row:hover { background: var(--mist); }
+.row:first-child:hover { background: #ffecaa; }
+.row-link { text-decoration: none; }
+.row-link::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-md); }
+.row-link:focus-visible { outline: none; }
+.row-link:focus-visible::after { outline: 3px solid var(--sun); outline-offset: -3px; }
+.row .actions { position: relative; z-index: 1; }
 .row:first-child { background: var(--sun-soft); }
 .row:first-child + .row { border-top-color: transparent; }
 .rank { font-size: 22px; font-weight: 800; color: var(--ink-2); text-align: center; }

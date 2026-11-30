@@ -72,7 +72,9 @@ export default async function Home() {
                 </div>
                 <div className="who">
                   <b>
-                    {a.name}
+                    <Link className="row-link" href={`/premia/${a.slug}`}>
+                      {a.name}
+                    </Link>
                     {d !== null && d >= 0 && d <= 7 && (
                       <span className="tag">{daysLabel(d)}</span>
                     )}
